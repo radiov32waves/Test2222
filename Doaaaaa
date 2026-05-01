@@ -1,0 +1,14 @@
+local Nova = loadstring(game:HttpGet("https://raw.githubusercontent.com/radiov32waves/TestScript/refs/heads/main/Script11"))()
+
+local Win = Nova:MakeWindow({ Name = "My Hub" })
+local Tab = Win:MakeTab({ Name = "Main" })
+
+Tab:AddToggle({
+    Name = "Auto Farm",
+    Default = false,
+    Callback = function(v)
+        print("AutoFarm:", v)
+    end
+})
+
+Nova:Init()
