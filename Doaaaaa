@@ -1,14 +1,772 @@
+--[[
+╔══════════════════════════════════════════════════╗
+║           NOVA DEMO SCRIPT                       ║
+║   Showcases every feature of NovaLib v4          ║
+╚══════════════════════════════════════════════════╝
+
+  HOW TO USE:
+  1. Load NovaLib first (local Nova = ...)
+  2. Run this script
+  3. Toggle UI with RightShift
+]]
+
+-- ── Load NovaLib ─────────────────────────────────
 local Nova = loadstring(game:HttpGet("https://raw.githubusercontent.com/radiov32waves/TestScript/refs/heads/main/Script11"))()
+-- Or if loading from file:
+-- local Nova = require(game.ReplicatedStorage.NovaLib)
 
-local Win = Nova:MakeWindow({ Name = "My Hub" })
-local Tab = Win:MakeTab({ Name = "Main" })
-
-Tab:AddToggle({
-    Name = "Auto Farm",
-    Default = false,
-    Callback = function(v)
-        print("AutoFarm:", v)
-    end
+-- ════════════════════════════════════════════════
+--  WINDOW
+-- ════════════════════════════════════════════════
+local Window = Nova:MakeWindow({
+    Name         = "Nova Hub",
+    HidePremium  = false,           -- show player card at bottom of sidebar
+    SaveConfig   = true,
+    ConfigFolder = "NovaHub",
+    Key          = Enum.KeyCode.RightShift,
+    CloseCallback = function()
+        print("Window closed")
+    end,
 })
 
-Nova:Init()
+-- ── Startup notification ─────────────────────────
+Nova:MakeNotification({
+    Name    = "Nova Hub",
+    Content = "Script loaded! Press RightShift to toggle.",
+    Image   = "rbxassetid://4483345998",
+    Time    = 5,
+})
+
+-- ════════════════════════════════════════════════
+--  TAB 1 — PLAYER
+-- ════════════════════════════════════════════════
+local TabPlayer = Window:MakeTab({
+    Name = "⚡  Player",
+    Icon = "",
+})
+
+-- Section: Movement
+local MovementSection = TabPlayer:AddSection({ Name = "Movement" })
+
+local WalkspeedToggle = MovementSection:AddToggle({
+    Name     = "Infinite Speed",
+    Default  = false,
+    Flag     = "inf_speed",
+    Save     = true,
+    Callback = function(val)
+        local char = game.Players.LocalPlayer.Character
+        if char and char:FindFirstChild("Humanoid") then
+            char.Humanoid.WalkSpeed = val and 999 or 16
+        end
+    end,
+})
+
+local WalkspeedSlider = MovementSection:AddSlider({
+    Name      = "Walk Speed",
+    Min       = 1,
+    Max       = 200,
+    Increment = 1,
+    Default   = 16,
+    ValueName = "studs/s",
+    Flag      = "walkspeed",
+    Save      = true,
+    Callback  = function(val)
+        local char = game.Players.LocalPlayer.Character
+        if char and char:FindFirstChild("Humanoid") then
+            char.Humanoid.WalkSpeed = val
+        end
+    end,
+})
+
+local JumpSlider = MovementSection:AddSlider({
+    Name      = "Jump Power",
+    Min       = 1,
+    Max       = 300,
+    Increment = 5,
+    Default   = 50,
+    ValueName = "power",
+    Flag      = "jumppower",
+    Save      = true,
+    Callback  = function(val)
+        local char = game.Players.LocalPlayer.Character
+        if char and char:FindFirstChild("Humanoid") then
+            char.Humanoid.JumpPower = val
+        end
+    end,
+})
+
+MovementSection:AddToggle({
+    Name     = "Infinite Jump",
+    Default  = false,
+    Flag     = "inf_jump",
+    Save     = true,
+    Callback = function(val)
+        _G.NovaInfJump = val
+    end,
+})
+
+-- Infinite jump hook
+game:GetService("UserInputService").JumpRequest:Connect(function()
+    if _G.NovaInfJump then
+        local char = game.Players.LocalPlayer.Character
+        if char and char:FindFirstChild("Humanoid") then
+            char.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end
+end)
+
+MovementSection:AddToggle({
+    Name     = "Noclip",
+    Default  = false,
+    Flag     = "noclip",
+    Save     = false,
+    Callback = function(val)
+        _G.NovaNoclip = val
+    end,
+})
+
+game:GetService("RunService").Stepped:Connect(function()
+    if _G.NovaNoclip then
+        local char = game.Players.LocalPlayer.Character
+        if char then
+            for _, part in pairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = false
+                end
+            end
+        end
+    end
+end)
+
+-- Section: Character
+local CharSection = TabPlayer:AddSection({ Name = "Character" })
+
+CharSection:AddSlider({
+    Name      = "FOV",
+    Min       = 30,
+    Max       = 120,
+    Increment = 1,
+    Default   = 70,
+    ValueName = "°",
+    Flag      = "fov",
+    Save      = true,
+    Callback  = function(val)
+        game.Workspace.CurrentCamera.FieldOfView = val
+    end,
+})
+
+CharSection:AddToggle({
+    Name     = "God Mode",
+    Default  = false,
+    Flag     = "godmode",
+    Callback = function(val)
+        local char = game.Players.LocalPlayer.Character
+        if char then
+            local hum = char:FindFirstChild("Humanoid")
+            if hum then
+                hum.MaxHealth = val and math.huge or 100
+                hum.Health    = val and math.huge or 100
+            end
+        end
+    end,
+})
+
+CharSection:AddButton({
+    Name     = "Reset Character",
+    Callback = function()
+        local char = game.Players.LocalPlayer.Character
+        if char then
+            local hum = char:FindFirstChild("Humanoid")
+            if hum then hum.Health = 0 end
+        end
+        Nova:MakeNotification({
+            Name    = "Character",
+            Content = "Character has been reset.",
+            Time    = 3,
+        })
+    end,
+})
+
+-- Section: Appearance
+local AppearSection = TabPlayer:AddSection({ Name = "Appearance" })
+
+AppearSection:AddColorpicker({
+    Name     = "Character Color",
+    Default  = Color3.fromRGB(255, 180, 100),
+    Flag     = "char_color",
+    Save     = true,
+    Callback = function(col)
+        local char = game.Players.LocalPlayer.Character
+        if char then
+            for _, part in pairs(char:GetDescendants()) do
+                if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                    part.Color = col
+                end
+            end
+        end
+    end,
+})
+
+AppearSection:AddToggle({
+    Name     = "Invisible",
+    Default  = false,
+    Callback = function(val)
+        local char = game.Players.LocalPlayer.Character
+        if char then
+            for _, part in pairs(char:GetDescendants()) do
+                if part:IsA("BasePart") or part:IsA("Decal") then
+                    part.Transparency = val and 1 or 0
+                end
+            end
+        end
+    end,
+})
+
+-- ════════════════════════════════════════════════
+--  TAB 2 — COMBAT
+-- ════════════════════════════════════════════════
+local TabCombat = Window:MakeTab({
+    Name = "⚔  Combat",
+})
+
+local CombatSection = TabCombat:AddSection({ Name = "Auto Combat" })
+
+CombatSection:AddToggle({
+    Name     = "Auto Attack",
+    Default  = false,
+    Flag     = "auto_attack",
+    Callback = function(val)
+        _G.NovaAutoAttack = val
+        Nova:MakeNotification({
+            Name    = "Auto Attack",
+            Content = val and "Enabled — targeting nearest enemy." or "Disabled.",
+            Time    = 2,
+        })
+    end,
+})
+
+CombatSection:AddSlider({
+    Name      = "Attack Range",
+    Min       = 5,
+    Max       = 100,
+    Increment = 5,
+    Default   = 20,
+    ValueName = "studs",
+    Flag      = "attack_range",
+    Save      = true,
+    Callback  = function(val)
+        _G.NovaAttackRange = val
+    end,
+})
+
+CombatSection:AddDropdown({
+    Name     = "Target Priority",
+    Options  = { "Nearest", "Lowest HP", "Highest HP", "Random" },
+    Default  = "Nearest",
+    Flag     = "target_priority",
+    Save     = true,
+    Callback = function(val)
+        _G.NovaTargetPriority = val
+    end,
+})
+
+local AimbotSection = TabCombat:AddSection({ Name = "Aimbot" })
+
+AimbotSection:AddToggle({
+    Name     = "Aimbot",
+    Default  = false,
+    Flag     = "aimbot",
+    Save     = false,
+    Callback = function(val)
+        _G.NovaAimbot = val
+    end,
+})
+
+AimbotSection:AddSlider({
+    Name      = "Aimbot FOV",
+    Min       = 50,
+    Max       = 500,
+    Increment = 10,
+    Default   = 150,
+    ValueName = "px",
+    Flag      = "aimbot_fov",
+    Save      = true,
+    Callback  = function(val)
+        _G.NovaAimbotFOV = val
+    end,
+})
+
+AimbotSection:AddDropdown({
+    Name     = "Aim Part",
+    Options  = { "Head", "HumanoidRootPart", "Torso", "Left Arm", "Right Arm" },
+    Default  = "Head",
+    Flag     = "aim_part",
+    Save     = true,
+    Callback = function(val)
+        _G.NovaAimPart = val
+    end,
+})
+
+AimbotSection:AddBind({
+    Name     = "Aimbot Key",
+    Default  = Enum.KeyCode.Q,
+    Hold     = true,
+    Flag     = "aimbot_key",
+    Save     = true,
+    Callback = function()
+        -- fires on press (hold = true means it tracks IsHolding)
+    end,
+})
+
+-- ════════════════════════════════════════════════
+--  TAB 3 — VISUALS
+-- ════════════════════════════════════════════════
+local TabVisuals = Window:MakeTab({
+    Name = "👁  Visuals",
+})
+
+local ESPSection = TabVisuals:AddSection({ Name = "ESP" })
+
+ESPSection:AddToggle({
+    Name     = "Player ESP",
+    Default  = false,
+    Flag     = "esp_players",
+    Save     = true,
+    Callback = function(val)
+        _G.NovaESP = val
+        Nova:MakeNotification({
+            Name    = "ESP",
+            Content = val and "Player ESP enabled." or "Player ESP disabled.",
+            Time    = 2,
+        })
+    end,
+})
+
+ESPSection:AddColorpicker({
+    Name     = "ESP Color",
+    Default  = Color3.fromRGB(120, 80, 255),
+    Flag     = "esp_color",
+    Save     = true,
+    Callback = function(col)
+        _G.NovaESPColor = col
+    end,
+})
+
+ESPSection:AddToggle({
+    Name     = "Show Names",
+    Default  = true,
+    Flag     = "esp_names",
+    Save     = true,
+    Callback = function(val)
+        _G.NovaESPNames = val
+    end,
+})
+
+ESPSection:AddToggle({
+    Name     = "Show Health",
+    Default  = true,
+    Flag     = "esp_health",
+    Save     = true,
+    Callback = function(val)
+        _G.NovaESPHealth = val
+    end,
+})
+
+ESPSection:AddSlider({
+    Name      = "ESP Distance",
+    Min       = 50,
+    Max       = 2000,
+    Increment = 50,
+    Default   = 500,
+    ValueName = "studs",
+    Flag      = "esp_distance",
+    Save      = true,
+    Callback  = function(val)
+        _G.NovaESPDistance = val
+    end,
+})
+
+local WorldSection = TabVisuals:AddSection({ Name = "World" })
+
+WorldSection:AddToggle({
+    Name     = "Fullbright",
+    Default  = false,
+    Flag     = "fullbright",
+    Save     = true,
+    Callback = function(val)
+        game.Lighting.Brightness        = val and 2 or 1
+        game.Lighting.ClockTime         = val and 14 or 14
+        game.Lighting.FogEnd            = val and 1e9 or 100000
+        game.Lighting.GlobalShadows     = not val
+        game.Lighting.Ambient           = val
+            and Color3.fromRGB(178,178,178)
+            or  Color3.fromRGB(70,70,70)
+    end,
+})
+
+WorldSection:AddSlider({
+    Name      = "Ambient Brightness",
+    Min       = 0,
+    Max       = 5,
+    Increment = 0.1,
+    Default   = 1,
+    ValueName = "x",
+    Flag      = "ambient_brightness",
+    Save      = true,
+    Callback  = function(val)
+        game.Lighting.Brightness = val
+    end,
+})
+
+WorldSection:AddDropdown({
+    Name     = "Sky Preset",
+    Options  = { "Default", "Night", "Sunset", "Midday", "Stormy" },
+    Default  = "Default",
+    Flag     = "sky_preset",
+    Callback = function(val)
+        local times = {
+            Default = 14,
+            Night   = 0,
+            Sunset  = 18,
+            Midday  = 12,
+            Stormy  = 8,
+        }
+        game.Lighting.ClockTime = times[val] or 14
+    end,
+})
+
+-- ════════════════════════════════════════════════
+--  TAB 4 — TELEPORT
+-- ════════════════════════════════════════════════
+local TabTeleport = Window:MakeTab({
+    Name = "🌀  Teleport",
+})
+
+local TpSection = TabTeleport:AddSection({ Name = "Quick Teleport" })
+
+TpSection:AddButton({
+    Name     = "Teleport to Spawn",
+    Callback = function()
+        local char = game.Players.LocalPlayer.Character
+        local spawn = game.Workspace:FindFirstChild("SpawnLocation")
+        if char and spawn then
+            char:SetPrimaryPartCFrame(spawn.CFrame + Vector3.new(0, 5, 0))
+        end
+        Nova:MakeNotification({
+            Name    = "Teleport",
+            Content = "Teleported to spawn.",
+            Time    = 2,
+        })
+    end,
+})
+
+TpSection:AddButton({
+    Name     = "Teleport to Mouse Position",
+    Callback = function()
+        local char   = game.Players.LocalPlayer.Character
+        local mouse  = game.Players.LocalPlayer:GetMouse()
+        if char and mouse.Target then
+            char:SetPrimaryPartCFrame(
+                CFrame.new(mouse.Hit.Position + Vector3.new(0, 3, 0))
+            )
+        end
+    end,
+})
+
+local CoordsSection = TabTeleport:AddSection({ Name = "Custom Coordinates" })
+
+local tpX = CoordsSection:AddTextbox({
+    Name     = "X Position",
+    Default  = "0",
+    Callback = function(val) _G.NovaTpX = tonumber(val) or 0 end,
+})
+local tpY = CoordsSection:AddTextbox({
+    Name     = "Y Position",
+    Default  = "0",
+    Callback = function(val) _G.NovaTpY = tonumber(val) or 0 end,
+})
+local tpZ = CoordsSection:AddTextbox({
+    Name     = "Z Position",
+    Default  = "0",
+    Callback = function(val) _G.NovaTpZ = tonumber(val) or 0 end,
+})
+
+CoordsSection:AddButton({
+    Name     = "Execute Teleport",
+    Callback = function()
+        local char = game.Players.LocalPlayer.Character
+        if char then
+            local x = _G.NovaTpX or 0
+            local y = _G.NovaTpY or 0
+            local z = _G.NovaTpZ or 0
+            char:SetPrimaryPartCFrame(CFrame.new(x, y, z))
+            Nova:MakeNotification({
+                Name    = "Teleport",
+                Content = ("Teleported to (%.1f, %.1f, %.1f)"):format(x,y,z),
+                Time    = 3,
+            })
+        end
+    end,
+})
+
+local PlayerTpSection = TabTeleport:AddSection({ Name = "Teleport to Player" })
+
+-- Build player list dropdown dynamically
+local function getPlayerNames()
+    local names = {}
+    for _, p in pairs(game.Players:GetPlayers()) do
+        if p ~= game.Players.LocalPlayer then
+            table.insert(names, p.Name)
+        end
+    end
+    return names
+end
+
+local playerDropdown = PlayerTpSection:AddDropdown({
+    Name    = "Select Player",
+    Options = getPlayerNames(),
+    Default = getPlayerNames()[1] or "None",
+    Flag    = "tp_player",
+})
+
+PlayerTpSection:AddButton({
+    Name     = "Teleport",
+    Callback = function()
+        local targetName = Nova.Flags["tp_player"] and Nova.Flags["tp_player"].Value
+        if not targetName or targetName == "None" then return end
+        local target = game.Players:FindFirstChild(targetName)
+        local char   = game.Players.LocalPlayer.Character
+        if target and target.Character and char then
+            char:SetPrimaryPartCFrame(
+                target.Character:GetPrimaryPartCFrame() + Vector3.new(0, 3, 0)
+            )
+            Nova:MakeNotification({
+                Name    = "Teleport",
+                Content = "Teleported to "..targetName,
+                Time    = 2,
+            })
+        end
+    end,
+})
+
+PlayerTpSection:AddButton({
+    Name     = "Refresh Player List",
+    Callback = function()
+        if playerDropdown then
+            playerDropdown:Refresh(getPlayerNames(), true)
+        end
+        Nova:MakeNotification({
+            Name    = "Teleport",
+            Content = "Player list refreshed.",
+            Time    = 2,
+        })
+    end,
+})
+
+-- ════════════════════════════════════════════════
+--  TAB 5 — MISC
+-- ════════════════════════════════════════════════
+local TabMisc = Window:MakeTab({
+    Name = "🔧  Misc",
+})
+
+local NotifSection = TabMisc:AddSection({ Name = "Notifications" })
+
+NotifSection:AddButton({
+    Name     = "Test Notification",
+    Callback = function()
+        Nova:MakeNotification({
+            Name    = "Test",
+            Content = "This is a test notification from Nova Hub!",
+            Image   = "rbxassetid://4483345998",
+            Time    = 4,
+        })
+    end,
+})
+
+NotifSection:AddButton({
+    Name     = "Welcome Message",
+    Callback = function()
+        Nova:MakeNotification({
+            Name    = "Welcome",
+            Content = "Welcome to Nova Hub, "..game.Players.LocalPlayer.Name.."!",
+            Time    = 5,
+        })
+    end,
+})
+
+local InfoSection = TabMisc:AddSection({ Name = "Script Info" })
+
+InfoSection:AddLabel("Nova Hub — Universal Script")
+
+InfoSection:AddParagraph(
+    "About",
+    "Nova Hub is a premium universal script built on NovaLib v4. "..
+    "It features player utilities, combat tools, visuals, teleport, and more. "..
+    "All settings are saved automatically."
+)
+
+InfoSection:AddParagraph(
+    "Controls",
+    "RightShift — Toggle UI\n"..
+    "Q (hold) — Aimbot (when enabled)\n"..
+    "Configure keybinds in the Combat tab."
+)
+
+local BindSection = TabMisc:AddSection({ Name = "Keybinds" })
+
+BindSection:AddBind({
+    Name     = "Toggle UI",
+    Default  = Enum.KeyCode.RightShift,
+    Flag     = "toggle_key",
+    Save     = true,
+    Callback = function() end,
+})
+
+BindSection:AddBind({
+    Name     = "Toggle ESP",
+    Default  = Enum.KeyCode.Z,
+    Flag     = "esp_toggle_key",
+    Save     = true,
+    Callback = function()
+        if Nova.Flags["esp_players"] then
+            local newVal = not Nova.Flags["esp_players"].Value
+            Nova.Flags["esp_players"]:Set(newVal)
+            Nova:MakeNotification({
+                Name    = "ESP",
+                Content = newVal and "ESP Enabled" or "ESP Disabled",
+                Time    = 2,
+            })
+        end
+    end,
+})
+
+local UtilSection = TabMisc:AddSection({ Name = "Utilities" })
+
+UtilSection:AddToggle({
+    Name     = "Anti AFK",
+    Default  = true,
+    Flag     = "anti_afk",
+    Save     = true,
+    Callback = function(val)
+        _G.NovaAntiAFK = val
+    end,
+})
+
+-- Anti AFK loop
+task.spawn(function()
+    while task.wait(60) do
+        if _G.NovaAntiAFK then
+            local vjs = game:GetService("VirtualUser")
+            if vjs then vjs:CaptureController() vjs:ClickButton2(Vector2.new()) end
+        end
+    end
+end)
+
+UtilSection:AddToggle({
+    Name     = "Auto Rejoin",
+    Default  = false,
+    Flag     = "auto_rejoin",
+    Save     = true,
+    Callback = function(val)
+        _G.NovaAutoRejoin = val
+    end,
+})
+
+UtilSection:AddTextbox({
+    Name           = "Custom Chat Message",
+    Default        = "Nova Hub is the best!",
+    TextDisappear  = false,
+    Callback       = function(val, entered)
+        if entered then
+            _G.NovaChatMsg = val
+        end
+    end,
+})
+
+UtilSection:AddButton({
+    Name     = "Send Chat Message",
+    Callback = function()
+        if _G.NovaChatMsg and _G.NovaChatMsg ~= "" then
+            game:GetService("ReplicatedStorage")
+                :FindFirstChild("DefaultChatSystemChatEvents")
+                and game:GetService("ReplicatedStorage")
+                    .DefaultChatSystemChatEvents
+                    .SayMessageRequest
+                    :FireServer(_G.NovaChatMsg, "All")
+        end
+    end,
+})
+
+-- ════════════════════════════════════════════════
+--  TAB 6 — SETTINGS
+-- ════════════════════════════════════════════════
+local TabSettings = Window:MakeTab({
+    Name = "⚙  Settings",
+})
+
+local UiSection = TabSettings:AddSection({ Name = "UI Settings" })
+
+UiSection:AddToggle({
+    Name     = "Show Notifications",
+    Default  = true,
+    Flag     = "show_notifs",
+    Save     = true,
+    Callback = function(val)
+        _G.NovaShowNotifs = val
+    end,
+})
+
+UiSection:AddBind({
+    Name     = "Hide / Show UI",
+    Default  = Enum.KeyCode.RightShift,
+    Flag     = "ui_toggle",
+    Save     = true,
+    Callback = function() end,
+})
+
+local ConfigSection = TabSettings:AddSection({ Name = "Config" })
+
+ConfigSection:AddButton({
+    Name     = "Save Config",
+    Callback = function()
+        -- Config auto-saves via SaveConfig = true, but manual trigger:
+        Nova:MakeNotification({
+            Name    = "Config",
+            Content = "Configuration saved to NovaHub folder.",
+            Time    = 3,
+        })
+    end,
+})
+
+ConfigSection:AddButton({
+    Name     = "Reset All Settings",
+    Callback = function()
+        -- Reset key toggles to default
+        if Nova.Flags["walkspeed"]  then Nova.Flags["walkspeed"]:Set(16)    end
+        if Nova.Flags["jumppower"]  then Nova.Flags["jumppower"]:Set(50)    end
+        if Nova.Flags["fov"]        then Nova.Flags["fov"]:Set(70)          end
+        if Nova.Flags["inf_jump"]   then Nova.Flags["inf_jump"]:Set(false)  end
+        if Nova.Flags["noclip"]     then Nova.Flags["noclip"]:Set(false)    end
+        if Nova.Flags["godmode"]    then Nova.Flags["godmode"]:Set(false)   end
+        if Nova.Flags["aimbot"]     then Nova.Flags["aimbot"]:Set(false)    end
+        if Nova.Flags["esp_players"] then Nova.Flags["esp_players"]:Set(false) end
+        if Nova.Flags["fullbright"] then Nova.Flags["fullbright"]:Set(false) end
+        Nova:MakeNotification({
+            Name    = "Config",
+            Content = "All settings have been reset to default.",
+            Time    = 3,
+        })
+    end,
+})
+
+local AboutSection = TabSettings:AddSection({ Name = "About" })
+
+AboutSection:AddParagraph(
+    "Nova Hub  v1.0",
+    "Built on NovaLib v4\n"..
+    "Premium UI Library for Roblox\n"..
+    "Toggle: RightShift"
+)
+
+AboutSection:AddLabel("Made with ❤ using NovaLib")
